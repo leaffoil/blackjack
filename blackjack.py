@@ -1,22 +1,12 @@
-"""Blackjack basic strategy advisor.
-
-Strategy is stored as charts (rows x dealer upcards 2..A) so it can be
-checked directly against a published chart. Rule variations are configurable.
-
-Action codes:
-    H = Hit, S = Stand, D = Double (hit if not allowed),
-    X = Double (stand if not allowed), P = Split, R = Surrender
-"""
-
 import argparse
 from dataclasses import dataclass
 
-DEALER_ORDER = "23456789TA"  # column order of every chart below
+DEALER_ORDER = "23456789TA"
 
 
 @dataclass(frozen=True)
 class Rules:
-    dealer_hits_soft_17: bool = False   # False = S17, True = H17
+    dealer_hits_soft_17: bool = False
     double_after_split: bool = True
     late_surrender: bool = False
 
@@ -25,11 +15,10 @@ def _chart(rows):
     return {key: dict(zip(DEALER_ORDER, row)) for key, row in rows.items()}
 
 
-#                 2 3 4 5 6 7 8 9 T A
 HARD = _chart({
     9:  "HDDDDHHHHH",
     10: "DDDDDDDDHH",
-    11: "DDDDDDDDDH",   # H17 overrides the Ace column to D
+    11: "DDDDDDDDDH",
     12: "HHSSSHHHHH",
     13: "SSSSSHHHHH",
     14: "SSSSSHHHHH",
@@ -38,13 +27,13 @@ HARD = _chart({
 })
 
 SOFT = _chart({
-    12: "HHHHHHHHHH",   # A,A when not split
+    12: "HHHHHHHHHH",
     13: "HHHDDHHHHH",
     14: "HHHDDHHHHH",
     15: "HHDDDHHHHH",
     16: "HHDDDHHHHH",
     17: "HDDDDHHHHH",
-    18: "SXXXXSSHHH",   # A,7: double 3-6 else stand
+    18: "SXXXXSSHHH",
 })
 
 PAIRS_DAS = _chart({
@@ -67,14 +56,12 @@ PAIRS_NO_DAS = _chart({
     "8": "PPPPPPPPPP",
     "9": "PPPPPSPPSS",
 })
-# 4s, 5s and 10s are never split (5s play as hard 10, 10s as hard 20).
 
 ACTION_NAMES = {"H": "Hit", "S": "Stand", "D": "Double", "X": "Double",
                 "P": "Split", "R": "Surrender"}
 
 
 def normalize_rank(card):
-    """Return one of 2-9, T, A. Accepts J/Q/K/10/T in any case, or None."""
     card = str(card).strip().upper()
     if card in ("10", "T", "J", "Q", "K"):
         return "T"
@@ -84,7 +71,6 @@ def normalize_rank(card):
 
 
 def evaluate(hand):
-    """Return (best_total, is_soft) for a list of normalized ranks."""
     total = sum(1 if c == "A" else 10 if c == "T" else int(c) for c in hand)
     if "A" in hand and total + 10 <= 21:
         return total + 10, True
@@ -129,7 +115,6 @@ def should_surrender(total, is_soft, dealer, rules):
 
 def basic_strategy(hand, dealer_up_card, rules=Rules(),
                    can_double=True, can_split=True, can_surrender=True):
-    """Return 'H', 'S', 'D', 'P' or 'R' for the given hand and dealer upcard."""
     hand = [normalize_rank(c) for c in hand]
     dealer = normalize_rank(dealer_up_card)
     if dealer is None or None in hand or len(hand) < 2:
